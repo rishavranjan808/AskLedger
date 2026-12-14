@@ -14,7 +14,7 @@
 
 ## Overview
 
-**Atlas Enterprise AI** is a full-stack, educational enterprise knowledge assistant that answers natural-language questions over uploaded organizational documents using retrieval-augmented generation (RAG). It combines a FastAPI backend, LangGraph orchestration, Amazon Bedrock models, Pinecone vector search, and PostgreSQL-backed conversation history with an HTML/CSS/JavaScript interface.
+**AskLedger** is a full-stack, educational enterprise knowledge assistant that answers natural-language questions over uploaded organizational documents using retrieval-augmented generation (RAG). It combines a FastAPI backend, LangGraph orchestration, Amazon Bedrock models, Pinecone vector search, and PostgreSQL-backed conversation history with an HTML/CSS/JavaScript interface.
 
 The project demonstrates how to connect document ingestion, grounded question answering, safety checks, human-in-the-loop (HITL) review, operational auditing, and observability into one AI application. It also includes a deployment approach using **Docker, Amazon ECR, Amazon EC2, and GitHub Actions with a self-hosted runner**.
 
@@ -147,7 +147,7 @@ flowchart LR
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+git clone [https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git](https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git)
 cd YOUR_REPOSITORY
 ```
 
@@ -189,7 +189,7 @@ BEDROCK_CHAT_MODEL=amazon.nova-lite-v1:0
 EMBED_DIM=1024
 
 PINECONE_API_KEY=your-pinecone-key
-PINECONE_INDEX_NAME=atlas-rag-index
+PINECONE_INDEX_NAME=askledger-rag-index
 PINECONE_CLOUD=aws
 PINECONE_REGION=us-east-1
 
@@ -199,7 +199,7 @@ HITL_ENABLED=true
 MEMORY_TURNS=6
 
 RIUS_API_KEY=
-RIUS_SERVICE_NAME=atlas-enterprise-ai
+RIUS_SERVICE_NAME=askledger
 RIUS_DISABLED=false
 RIUS_CAPTURE_CONTENT=false
 ```
@@ -234,7 +234,7 @@ Because the browser uploads directly to S3, add the actual frontend origin to yo
     "AllowedHeaders": ["*"],
     "AllowedMethods": ["PUT"],
     "AllowedOrigins": [
-      "http://127.0.0.1:8000",
+      "[http://127.0.0.1:8000](http://127.0.0.1:8000)",
       "http://localhost:8000"
     ],
     "ExposeHeaders": ["ETag"],
@@ -250,14 +250,14 @@ For cloud deployment, replace or supplement these with your exact deployed HTTPS
 Build the image:
 
 ```bash
-docker build -t atlas-enterprise-ai:local .
+docker build -t askledger:local .
 ```
 
 Run it locally:
 
 ```bash
-docker run --rm --name atlas-enterprise-ai \
-  --env-file .env -p 8000:8000 atlas-enterprise-ai:local
+docker run --rm --name askledger \
+  --env-file .env -p 8000:8000 askledger:local
 ```
 
 On Linux, if using an AWS profile instead of environment credentials, provide credentials through a secure supported mechanism. For the EC2 deployment, the container should use the instance role's credentials.
@@ -268,11 +268,11 @@ This repository's intended deployment pattern uses **GitHub Actions + Amazon ECR
 
 ### AWS resources
 
-1. **ECR:** Create a private repository named `atlas-enterprise-ai` (or choose your own name).
+1. **ECR:** Create a private repository named `askledger` (or choose your own name).
 2. **EC2:** Launch a Linux instance with Docker, AWS CLI, and a GitHub Actions self-hosted runner. Restrict network access and protect the runner.
 3. **EC2 IAM role:** Grant the permissions required to pull ECR images and invoke the application services (Bedrock and the specific S3 bucket). Avoid permanent access keys on the instance.
 4. **GitHub IAM role:** Configure GitHub Actions OIDC for temporary credentials, with permissions to push to the target ECR repository and a trust policy restricted to your repository/branch.
-5. **Runtime configuration:** Store the application environment securely on EC2 (for a basic demo, `/opt/atlas/.env` with restrictive permissions; prefer a managed secret store in production).
+5. **Runtime configuration:** Store the application environment securely on EC2 (for a basic demo, `/opt/askledger/.env` with restrictive permissions; prefer a managed secret store in production).
 
 ### GitHub Actions configuration
 
@@ -281,7 +281,7 @@ Add the following repository **Variables** under `Settings → Secrets and varia
 | Name | Example |
 | --- | --- |
 | `AWS_REGION` | `us-east-1` |
-| `ECR_REPOSITORY_NAME` | `atlas-enterprise-ai` |
+| `ECR_REPOSITORY_NAME` | `askledger` |
 
 Add this repository **Secret**:
 
@@ -298,7 +298,7 @@ The deployment workflow should:
 3. Authenticate to AWS using OIDC.
 4. Build the Docker image and tag it with `${{ github.sha }}`.
 5. Push the image to ECR.
-6. Run the deployment job on the trusted EC2 runner (`runs-on: [self-hosted, linux, x64, atlas-ec2]`, if that label is registered).
+6. Run the deployment job on the trusted EC2 runner (`runs-on: [self-hosted, linux, x64, askledger-ec2]`, if that label is registered).
 7. Pull the exact image, replace the container, and verify application health.
 
 Example deployment commands executed **on the EC2 runner**:
@@ -306,11 +306,11 @@ Example deployment commands executed **on the EC2 runner**:
 ```bash
 # IMAGE is the full image URI produced by the build job.
 docker pull "$IMAGE"
-docker rm -f atlas-enterprise-ai || true
+docker rm -f askledger || true
 docker run -d \
-  --name atlas-enterprise-ai \
+  --name askledger \
   --restart unless-stopped \
-  --env-file /opt/atlas/.env \
+  --env-file /opt/askledger/.env \
   -p 8000:8000 \
   "$IMAGE"
 ```
@@ -321,9 +321,9 @@ docker run -d \
 
 ```bash
 docker ps
-docker logs --tail 100 atlas-enterprise-ai
-curl --fail http://127.0.0.1:8000/health/live
-curl --fail http://127.0.0.1:8000/health/ready
+docker logs --tail 100 askledger
+curl --fail [http://127.0.0.1:8000/health/live](http://127.0.0.1:8000/health/live)
+curl --fail [http://127.0.0.1:8000/health/ready](http://127.0.0.1:8000/health/ready)
 ```
 
 The readiness endpoint may fail when required dependencies are unavailable; investigate the response and application logs. Use HTTPS and a reverse proxy/load balancer before opening the app to real users.
@@ -389,7 +389,7 @@ This project intentionally prioritizes understandable implementation over produc
 | GitHub OIDC authentication fails | IAM trust policy, repository name, branch, audience |
 | ECR pull fails on EC2 | Instance IAM role, ECR permissions, region, Docker login |
 | Deployment job stays queued | Self-hosted runner status and runner labels |
-| Container exits immediately | `docker logs atlas-enterprise-ai`, missing environment variables |
+| Container exits immediately | `docker logs askledger`, missing environment variables |
 | Rius traces are missing | Instrumentation, configuration, API key, network access |
 
 ## Documentation
@@ -419,6 +419,6 @@ Issues and pull requests are welcome where enabled. For substantial changes, des
 
 <div align="center">
 
-**Atlas Enterprise AI** — Practical enterprise RAG engineering, from local development to AWS CI/CD.
+**AskLedger** — Practical enterprise RAG engineering, from local development to AWS CI/CD.
 
 </div>
